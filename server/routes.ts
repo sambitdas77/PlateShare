@@ -34,7 +34,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use((req, res, next) => {
     // For demo purposes, we'll set a mock user
     req.user = {
-      id: "demo-user-id",
+      id: "7d11d0e1-ed14-4eb9-bdd8-0b8bd95d09e5",
       username: "demo_user",
       userType: "donor"
     };
@@ -94,7 +94,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const foodPostData = insertFoodPostSchema.parse({
         ...req.body,
-        donorId: req.user!.id
+        donorId: req.user!.id,
+        availableUntil: new Date(req.body.availableUntil)
       });
 
       const foodPost = await storage.createFoodPost(foodPostData);
