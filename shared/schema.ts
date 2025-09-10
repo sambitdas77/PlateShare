@@ -3,19 +3,39 @@ import { pgTable, text, varchar, integer, timestamp, boolean, decimal } from "dr
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Session storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: text("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+);
+
+// User storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  email: text("email").notNull().unique(),
-  password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
-  userType: text("user_type").notNull(), // 'donor', 'ngo', 'volunteer'
+  // Replit Auth fields
+  email: text("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  // Legacy fields (for migration compatibility)
+  username: text("username").unique(),
+  password: text("password"),
+  fullName: text("full_name"),
+  // App-specific fields
+  userType: text("user_type").notNull().default('donor'), // 'donor', 'ngo', 'volunteer'
   phone: text("phone"),
   address: text("address"),
   points: integer("points").notNull().default(0),
   totalDonations: integer("total_donations").notNull().default(0),
   totalPickups: integer("total_pickups").notNull().default(0),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const foodPosts = pgTable("food_posts", {
@@ -88,11 +108,11 @@ export const userBadgesRelations = relations(userBadges, ({ one }) => ({
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
   points: true,
   totalDonations: true,
   totalPickups: true,
   createdAt: true,
+  updatedAt: true,
 });
 
 export const insertFoodPostSchema = createInsertSchema(foodPosts).omit({
@@ -117,8 +137,9 @@ export const insertUserBadgeSchema = createInsertSchema(userBadges).omit({
   earnedAt: true,
 });
 
-// Types
+// Types  
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
 export type InsertFoodPost = z.infer<typeof insertFoodPostSchema>;

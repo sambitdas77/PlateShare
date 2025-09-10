@@ -1,12 +1,14 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { Star, Menu, X, Utensils } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { Star, Menu, X, Utensils, LogOut } from "lucide-react";
 import { useState } from "react";
 
 export default function AppHeader() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user } = useAuth();
 
   const { data: profile } = useQuery({
     queryKey: ["/api/profile"],
@@ -58,6 +60,12 @@ export default function AppHeader() {
           <Button asChild data-testid="button-profile">
             <Link href="/profile">Profile</Link>
           </Button>
+          <Button asChild variant="outline" data-testid="button-logout">
+            <a href="/api/logout">
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </a>
+          </Button>
         </div>
 
         {/* Mobile Menu Button */}
@@ -99,6 +107,12 @@ export default function AppHeader() {
             )}
             <Button asChild className="w-full" onClick={() => setIsMobileMenuOpen(false)}>
               <Link href="/profile">Profile</Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full" onClick={() => setIsMobileMenuOpen(false)} data-testid="button-mobile-logout">
+              <a href="/api/logout">
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </a>
             </Button>
           </div>
         </div>

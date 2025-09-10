@@ -1,108 +1,43 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import bcrypt from "bcrypt";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
-  insertUserSchema, insertFoodPostSchema, insertReservationSchema,
-  type InsertUser, type InsertFoodPost, type InsertReservation 
+  insertFoodPostSchema, insertReservationSchema,
+  type InsertFoodPost, type InsertReservation 
 } from "@shared/schema";
 import { z } from "zod";
 
-// Session user type
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        username: string;
-        userType: string;
-      };
-    }
-  }
-}
-
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  const requireAuth = (req: any, res: any, next: any) => {
-    if (!req.user) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-    next();
-  };
-
-  // Mock session for development - in production use proper session management
-  app.use((req, res, next) => {
-    // For demo purposes, we'll set a mock user
-    req.user = {
-      id: "7d11d0e1-ed14-4eb9-bdd8-0b8bd95d09e5",
-      username: "demo_user",
-      userType: "donor"
-    };
-    next();
-  });
+  await setupAuth(app);
 
   // Auth routes
-  app.post("/api/auth/register", async (req, res) => {
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userData = insertUserSchema.parse(req.body);
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(userData.email);
-      if (existingUser) {
-        return res.status(400).json({ message: "User already exists with this email" });
-      }
-
-      const existingUsername = await storage.getUserByUsername(userData.username);
-      if (existingUsername) {
-        return res.status(400).json({ message: "Username is already taken" });
-      }
-
-      const user = await storage.createUser(userData);
-      const { password, ...userWithoutPassword } = user;
-      
-      res.status(201).json({ user: userWithoutPassword });
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
     } catch (error) {
-      console.error("Registration error:", error);
-      res.status(400).json({ message: "Invalid user data" });
-    }
-  });
-
-  app.post("/api/auth/login", async (req, res) => {
-    try {
-      const { email, password } = req.body;
-      
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-
-      const isValid = await bcrypt.compare(password, user.password);
-      if (!isValid) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-
-      const { password: _, ...userWithoutPassword } = user;
-      res.json({ user: userWithoutPassword });
-    } catch (error) {
-      console.error("Login error:", error);
-      res.status(500).json({ message: "Login failed" });
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
     }
   });
 
   // Food post routes
-  app.post("/api/food-posts", requireAuth, async (req, res) => {
+  app.post("/api/food-posts", isAuthenticated, async (req: any, res) => {
     try {
       const foodPostData = insertFoodPostSchema.parse({
         ...req.body,
-        donorId: req.user!.id,
+        donorId: req.user.claims.sub,
         availableUntil: new Date(req.body.availableUntil)
       });
 
       const foodPost = await storage.createFoodPost(foodPostData);
       
       // Award points for donation
-      await storage.updateUserPoints(req.user!.id, 50);
-      await storage.checkAndAwardBadges(req.user!.id);
+      await storage.updateUserPoints(req.user.claims.sub, 50);
+      await storage.checkAndAwardBadges(req.user.claims.sub);
 
       res.status(201).json(foodPost);
     } catch (error) {
@@ -134,9 +69,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/my-posts", requireAuth, async (req, res) => {
+  app.get("/api/my-posts", isAuthenticated, async (req: any, res) => {
     try {
-      const foodPosts = await storage.getFoodPostsByDonor(req.user!.id);
+      const foodPosts = await storage.getFoodPostsByDonor(req.user.claims.sub);
       res.json(foodPosts);
     } catch (error) {
       console.error("Get my posts error:", error);
@@ -145,11 +80,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reservation routes
-  app.post("/api/reservations", requireAuth, async (req, res) => {
+  app.post("/api/reservations", isAuthenticated, async (req: any, res) => {
     try {
       const reservationData = insertReservationSchema.parse({
         ...req.body,
-        recipientId: req.user!.id
+        recipientId: req.user.claims.sub
       });
 
       // Check if food post exists and is available
@@ -172,8 +107,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateFoodPostStatus(reservationData.foodPostId, true, true);
       
       // Award points for pickup
-      await storage.updateUserPoints(req.user!.id, 25);
-      await storage.checkAndAwardBadges(req.user!.id);
+      await storage.updateUserPoints(req.user.claims.sub, 25);
+      await storage.checkAndAwardBadges(req.user.claims.sub);
 
       res.status(201).json(reservation);
     } catch (error) {
@@ -182,9 +117,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/my-reservations", requireAuth, async (req, res) => {
+  app.get("/api/my-reservations", isAuthenticated, async (req: any, res) => {
     try {
-      const reservations = await storage.getReservationsByUser(req.user!.id);
+      const reservations = await storage.getReservationsByUser(req.user.claims.sub);
       res.json(reservations);
     } catch (error) {
       console.error("Get reservations error:", error);
@@ -192,7 +127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/reservations/:id/status", requireAuth, async (req, res) => {
+  app.patch("/api/reservations/:id/status", isAuthenticated, async (req: any, res) => {
     try {
       const { status } = req.body;
       const reservation = await storage.getReservation(req.params.id);
@@ -222,15 +157,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User routes
-  app.get("/api/profile", requireAuth, async (req, res) => {
+  app.get("/api/profile", isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUserWithBadges(req.user!.id);
+      const userId = req.user.claims.sub;
+      const user = await storage.getUserWithBadges(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
       
-      const { password, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
+      res.json(user);
     } catch (error) {
       console.error("Get profile error:", error);
       res.status(500).json({ message: "Failed to fetch profile" });

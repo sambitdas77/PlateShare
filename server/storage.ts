@@ -1,6 +1,6 @@
 import { 
   users, foodPosts, reservations, badges, userBadges,
-  type User, type InsertUser, type FoodPost, type InsertFoodPost,
+  type User, type InsertUser, type UpsertUser, type FoodPost, type InsertFoodPost,
   type Reservation, type InsertReservation, type Badge, type InsertBadge,
   type UserBadge, type InsertUserBadge, type FoodPostWithDonor,
   type ReservationWithDetails, type UserWithBadges
@@ -15,6 +15,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
   getUserWithBadges(id: string): Promise<UserWithBadges | undefined>;
   updateUserPoints(userId: string, points: number): Promise<void>;
 
@@ -60,10 +61,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const hashedPassword = await bcrypt.hash(insertUser.password, 12);
+    const hashedPassword = insertUser.password ? await bcrypt.hash(insertUser.password, 12) : undefined;
     const [user] = await db
       .insert(users)
       .values({ ...insertUser, password: hashedPassword })
+      .returning();
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
   }
