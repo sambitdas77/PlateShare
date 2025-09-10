@@ -32,7 +32,7 @@ export default function Home() {
             Every meal shared makes a difference in fighting hunger and reducing waste.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="bg-white text-primary hover:bg-gray-100" data-testid="button-donate-hero">
+            <Button asChild size="lg" variant="outline" className="bg-transparent border-black text-black hover:bg-black/10" data-testid="button-donate-hero">
               <Link href="/donate">
                 <Plus className="mr-2 h-5 w-5" />
                 Donate Food
@@ -160,7 +160,7 @@ export default function Home() {
             <Button asChild size="lg" variant="secondary" data-testid="button-get-started">
               <Link href="/donate">Get Started</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="border-white text-white hover:bg-white/10" data-testid="button-learn-more">
+            <Button asChild size="lg" variant="outline" className="bg-transparent border-black text-black hover:bg-black/10" data-testid="button-learn-more">
               <Link href="/leaderboard">View Leaderboard</Link>
             </Button>
           </div>
