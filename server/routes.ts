@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { 
   insertFoodPostSchema, insertReservationSchema,
   type InsertFoodPost, type InsertReservation 
@@ -15,9 +15,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
-      res.json(user);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -29,15 +35,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const foodPostData = insertFoodPostSchema.parse({
         ...req.body,
-        donorId: req.user.claims.sub,
+        donorId: req.user.id,
         availableUntil: new Date(req.body.availableUntil)
       });
 
       const foodPost = await storage.createFoodPost(foodPostData);
       
       // Award points for donation
-      await storage.updateUserPoints(req.user.claims.sub, 50);
-      await storage.checkAndAwardBadges(req.user.claims.sub);
+      await storage.updateUserPoints(req.user.id, 50);
+      await storage.checkAndAwardBadges(req.user.id);
 
       res.status(201).json(foodPost);
     } catch (error) {
@@ -71,7 +77,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/my-posts", isAuthenticated, async (req: any, res) => {
     try {
-      const foodPosts = await storage.getFoodPostsByDonor(req.user.claims.sub);
+      const foodPosts = await storage.getFoodPostsByDonor(req.user.id);
       res.json(foodPosts);
     } catch (error) {
       console.error("Get my posts error:", error);
@@ -84,7 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const reservationData = insertReservationSchema.parse({
         ...req.body,
-        recipientId: req.user.claims.sub
+        recipientId: req.user.id
       });
 
       // Check if food post exists and is available
@@ -107,8 +113,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateFoodPostStatus(reservationData.foodPostId, true, true);
       
       // Award points for pickup
-      await storage.updateUserPoints(req.user.claims.sub, 25);
-      await storage.checkAndAwardBadges(req.user.claims.sub);
+      await storage.updateUserPoints(req.user.id, 25);
+      await storage.checkAndAwardBadges(req.user.id);
 
       res.status(201).json(reservation);
     } catch (error) {
@@ -119,7 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/my-reservations", isAuthenticated, async (req: any, res) => {
     try {
-      const reservations = await storage.getReservationsByUser(req.user.claims.sub);
+      const reservations = await storage.getReservationsByUser(req.user.id);
       res.json(reservations);
     } catch (error) {
       console.error("Get reservations error:", error);
@@ -137,7 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Only the recipient or donor can update status
-      if (reservation.recipientId !== req.user!.id && reservation.foodPost.donorId !== req.user!.id) {
+      if (reservation.recipientId !== req.user.id && reservation.foodPost.donorId !== req.user.id) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -159,16 +165,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User routes
   app.get("/api/profile", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUserWithBadges(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
       
-      res.json(user);
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
       console.error("Get profile error:", error);
       res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  // Update profile route
+  app.patch("/api/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const updateData = req.body;
+      
+      // Validate required fields
+      const updateSchema = z.object({
+        firstName: z.string().min(1, "First name is required"),
+        lastName: z.string().min(1, "Last name is required"),
+        email: z.string().email("Invalid email address"),
+        userType: z.enum(['donor', 'ngo', 'volunteer']),
+        phone: z.string().optional(),
+        address: z.string().optional(),
+      });
+
+      const validatedData = updateSchema.parse(updateData);
+      
+      const updatedUser = await storage.updateUser(userId, validatedData);
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Update profile error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update profile" });
     }
   });
 

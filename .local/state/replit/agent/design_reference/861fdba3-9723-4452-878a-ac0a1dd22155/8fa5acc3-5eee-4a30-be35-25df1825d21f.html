@@ -1,0 +1,822 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlateShare - Connect Food Donors with Communities</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["Inter", "sans-serif"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(0 0% 100%);
+            --foreground: hsl(222.2 84% 4.9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222.2 84% 4.9%);
+            --primary: hsl(142.1 76.2% 36.3%);
+            --primary-foreground: hsl(355.7 100% 97.3%);
+            --secondary: hsl(42.9 100% 48%);
+            --secondary-foreground: hsl(222.2 84% 4.9%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215.4 16.3% 46.9%);
+            --accent: hsl(217.2 91.2% 59.8%);
+            --accent-foreground: hsl(222.2 84% 4.9%);
+            --destructive: hsl(0 84.2% 60.2%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(214.3 31.8% 91.4%);
+            --input: hsl(214.3 31.8% 91.4%);
+            --ring: hsl(142.1 76.2% 36.3%);
+            --radius: 0.5rem;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, hsl(142.1 76.2% 36.3%) 0%, hsl(217.2 91.2% 59.8%) 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .badge-gold { background: linear-gradient(45deg, #FFD700, #FFA500); }
+        .badge-silver { background: linear-gradient(45deg, #C0C0C0, #808080); }
+        .badge-bronze { background: linear-gradient(45deg, #CD7F32, #A0522D); }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: hsl(222.2 84% 4.9%);
+                --foreground: hsl(210 40% 98%);
+                --card: hsl(222.2 84% 4.9%);
+                --card-foreground: hsl(210 40% 98%);
+                --primary: hsl(142.1 70% 45%);
+                --primary-foreground: hsl(355.7 100% 97.3%);
+                --secondary: hsl(42.9 90% 55%);
+                --secondary-foreground: hsl(222.2 84% 4.9%);
+                --muted: hsl(217.2 32.6% 17.5%);
+                --muted-foreground: hsl(215 20.2% 65.1%);
+                --accent: hsl(217.2 91.2% 59.8%);
+                --accent-foreground: hsl(222.2 84% 4.9%);
+                --destructive: hsl(0 62.8% 30.6%);
+                --destructive-foreground: hsl(210 40% 98%);
+                --border: hsl(217.2 32.6% 17.5%);
+                --input: hsl(217.2 32.6% 17.5%);
+                --ring: hsl(142.1 70% 45%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-background text-foreground font-sans">
+
+    <!-- @COMPONENT: Header [navigation, user auth, mobile menu] -->
+    <header class="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div class="container mx-auto px-4 flex h-16 items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-utensils text-2xl text-primary"></i>
+                <span class="text-xl font-bold">PlateShare</span>
+            </div>
+            
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">Donate Food</a>
+                <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">Find Food</a>
+                <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">Map</a>
+                <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">Leaderboard</a>
+            </nav>
+            
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:flex items-center space-x-2 bg-muted px-3 py-1 rounded-full">
+                    <i class="fas fa-star text-secondary text-sm"></i>
+                    <span class="text-sm font-medium" data-bind="user.points">1,250 pts</span>
+                </div>
+                <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                    Sign In
+                </button>
+                <button class="md:hidden">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <!-- @COMPONENT: Hero Section [main value proposition, CTA buttons] -->
+    <section class="gradient-bg text-white py-20">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold mb-6">
+                Reduce Food Waste,<br>
+                <span class="text-secondary">Feed Communities</span>
+            </h1>
+            <p class="text-xl md:text-2xl mb-8 opacity-90 max-w-3xl mx-auto">
+                Connect surplus food from restaurants and events with NGOs and volunteers. 
+                Every meal shared makes a difference in fighting hunger and reducing waste.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button class="bg-white text-primary px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    Donate Food
+                </button>
+                <button class="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors">
+                    <i class="fas fa-search mr-2"></i>
+                    Find Food
+                </button>
+            </div>
+            
+            <!-- Stats -->
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+                <div class="text-center">
+                    <div class="text-3xl font-bold" data-bind="stats.mealsShared">15,847</div>
+                    <div class="text-lg opacity-80">Meals Shared</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-3xl font-bold" data-bind="stats.partnersActive">342</div>
+                    <div class="text-lg opacity-80">Active Partners</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-3xl font-bold" data-bind="stats.wasteReduced">8.2 tons</div>
+                    <div class="text-lg opacity-80">Waste Reduced</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Hero Section -->
+
+    <!-- @COMPONENT: Quick Actions Dashboard [post food, view alerts, check points] -->
+    <section class="py-16 bg-muted">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-12">Quick Actions</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Post Food Card -->
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border">
+                    <div class="bg-primary/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-plus text-primary text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">Post Surplus Food</h3>
+                    <p class="text-muted-foreground text-sm mb-4">Share details about available food for pickup</p>
+                    <button class="w-full bg-primary text-primary-foreground py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                        Create Post
+                    </button>
+                </div>
+
+                <!-- View Alerts Card -->
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border">
+                    <div class="bg-accent/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-bell text-accent text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">Food Alerts</h3>
+                    <p class="text-muted-foreground text-sm mb-4">Get notified when food is available nearby</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-muted-foreground">3 new alerts</span>
+                        <button class="text-accent font-medium hover:underline">View All</button>
+                    </div>
+                </div>
+
+                <!-- Map View Card -->
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border">
+                    <div class="bg-secondary/10 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-map-marker-alt text-secondary text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">Pickup Locations</h3>
+                    <p class="text-muted-foreground text-sm mb-4">Interactive map of available food locations</p>
+                    <button class="w-full border border-border py-2 rounded-lg hover:bg-muted transition-colors">
+                        View Map
+                    </button>
+                </div>
+
+                <!-- Points Card -->
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border">
+                    <div class="bg-gradient-to-r from-secondary to-primary w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-star text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">Your Impact</h3>
+                    <p class="text-muted-foreground text-sm mb-2">Points earned this month</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-2xl font-bold text-primary" data-bind="user.monthlyPoints">+485</span>
+                        <span class="text-sm bg-primary/10 text-primary px-2 py-1 rounded">Rank #12</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Quick Actions Dashboard -->
+
+    <!-- @COMPONENT: Food Donation Form [modal or dedicated section] -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-3xl font-bold text-center mb-8">Post Surplus Food</h2>
+                
+                <form class="bg-card p-8 rounded-xl shadow-sm border border-border" data-implementation="Form validation and submission handling">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Food Type</label>
+                            <select class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent">
+                                <option>Prepared Meals</option>
+                                <option>Fresh Produce</option>
+                                <option>Baked Goods</option>
+                                <option>Dairy Products</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Quantity (servings)</label>
+                            <input type="number" placeholder="e.g., 50" class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent" />
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-sm font-medium mb-2">Description</label>
+                        <textarea rows="3" placeholder="Describe the food, any dietary information, storage requirements..." class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent"></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Pickup Address</label>
+                            <input type="text" placeholder="123 Main St, City, State" class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent" />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Available Until</label>
+                            <input type="datetime-local" class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent" />
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-sm font-medium mb-2">Contact Information</label>
+                        <input type="tel" placeholder="Phone number for coordination" class="w-full p-3 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent" />
+                    </div>
+                    
+                    <div class="flex items-center mt-6">
+                        <input type="checkbox" id="terms" class="w-4 h-4 text-primary border-input rounded focus:ring-ring" />
+                        <label for="terms" class="ml-2 text-sm text-muted-foreground">
+                            I confirm this food is safe for consumption and follows health guidelines
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-primary-foreground py-3 rounded-lg font-semibold mt-8 hover:bg-primary/90 transition-colors" data-event="click:handleSubmit">
+                        <i class="fas fa-share mr-2"></i>
+                        Post Food Donation
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Food Donation Form -->
+
+    <!-- @COMPONENT: Available Food Listings [search, filter, list view] -->
+    <section class="py-16 bg-muted">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                <h2 class="text-3xl font-bold mb-4 md:mb-0">Available Food</h2>
+                
+                <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="text" placeholder="Search food types..." class="pl-10 pr-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent" />
+                    </div>
+                    <select class="px-4 py-2 border border-input rounded-lg bg-background focus:ring-2 focus:ring-ring focus:border-transparent">
+                        <option>All Locations</option>
+                        <option>Within 5 miles</option>
+                        <option>Within 10 miles</option>
+                        <option>Within 25 miles</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- @MAP: foodListings.map(listing => ( -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border" data-mock="true">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="bg-primary/10 px-3 py-1 rounded-full">
+                            <span class="text-sm font-medium text-primary">Prepared Meals</span>
+                        </div>
+                        <span class="text-sm text-muted-foreground">2 hours ago</span>
+                    </div>
+                    
+                    <h3 class="text-lg font-semibold mb-2" data-bind="listing.title">Italian Restaurant Surplus</h3>
+                    <p class="text-muted-foreground text-sm mb-4" data-bind="listing.description">
+                        Fresh pasta dishes, garlic bread, and salads. Vegetarian options available. 
+                        Must be picked up by 8 PM.
+                    </p>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-users text-muted-foreground mr-1"></i>
+                                <span class="text-sm" data-bind="listing.servings">~75 servings</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-muted-foreground mr-1"></i>
+                                <span class="text-sm" data-bind="listing.timeLeft">6 hrs left</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt text-muted-foreground mr-1"></i>
+                            <span class="text-sm text-muted-foreground" data-bind="listing.distance">1.2 miles away</span>
+                        </div>
+                        <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                            Reserve
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border" data-mock="true">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="bg-secondary/10 px-3 py-1 rounded-full">
+                            <span class="text-sm font-medium text-secondary">Baked Goods</span>
+                        </div>
+                        <span class="text-sm text-muted-foreground">4 hours ago</span>
+                    </div>
+                    
+                    <h3 class="text-lg font-semibold mb-2">Daily Bread Bakery</h3>
+                    <p class="text-muted-foreground text-sm mb-4">
+                        Assorted breads, pastries, and cookies from today's batch. 
+                        Perfect for breakfast distribution.
+                    </p>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-users text-muted-foreground mr-1"></i>
+                                <span class="text-sm">~40 servings</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-muted-foreground mr-1"></i>
+                                <span class="text-sm">4 hrs left</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt text-muted-foreground mr-1"></i>
+                            <span class="text-sm text-muted-foreground">0.8 miles away</span>
+                        </div>
+                        <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                            Reserve
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-card p-6 rounded-xl shadow-sm card-hover border border-border" data-mock="true">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="bg-accent/10 px-3 py-1 rounded-full">
+                            <span class="text-sm font-medium text-accent">Fresh Produce</span>
+                        </div>
+                        <span class="text-sm text-muted-foreground">1 hour ago</span>
+                    </div>
+                    
+                    <h3 class="text-lg font-semibold mb-2">Community Event Leftovers</h3>
+                    <p class="text-muted-foreground text-sm mb-4">
+                        Fresh fruits and vegetables from our farmers market event. 
+                        Organic and locally sourced.
+                    </p>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-users text-muted-foreground mr-1"></i>
+                                <span class="text-sm">~30 servings</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-muted-foreground mr-1"></i>
+                                <span class="text-sm">8 hrs left</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt text-muted-foreground mr-1"></i>
+                            <span class="text-sm text-muted-foreground">2.1 miles away</span>
+                        </div>
+                        <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                            Reserve
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_MAP )) -->
+            
+            <div class="text-center mt-8">
+                <button class="border border-border px-6 py-3 rounded-lg hover:bg-muted transition-colors">
+                    Load More Listings
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Available Food Listings -->
+
+    <!-- @COMPONENT: Interactive Map [pickup locations, community fridges] -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-8">Food Pickup Map</h2>
+            
+            <div class="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+                <!-- Mock Map Interface -->
+                <div class="relative h-96 bg-muted flex items-center justify-center" data-implementation="Integrate with mapping service (Google Maps, Mapbox, etc.)">
+                    <!-- Map Controls -->
+                    <div class="absolute top-4 left-4 z-10">
+                        <div class="bg-card p-3 rounded-lg shadow-sm border border-border">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                <span class="text-sm">Active Donations</span>
+                            </div>
+                            <div class="flex items-center space-x-2 mb-2">
+                                <div class="w-3 h-3 bg-accent rounded-full"></div>
+                                <span class="text-sm">Community Fridges</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 bg-secondary rounded-full"></div>
+                                <span class="text-sm">NGO Centers</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Mock Map Content -->
+                    <div class="text-center">
+                        <i class="fas fa-map text-6xl text-muted-foreground mb-4"></i>
+                        <p class="text-lg text-muted-foreground">Interactive Map View</p>
+                        <p class="text-sm text-muted-foreground">Showing pickup locations and community fridges</p>
+                    </div>
+                    
+                    <!-- Mock Location Pins -->
+                    <div class="absolute top-20 left-20">
+                        <div class="bg-primary text-white p-2 rounded-full shadow-lg">
+                            <i class="fas fa-utensils"></i>
+                        </div>
+                    </div>
+                    <div class="absolute bottom-20 right-32">
+                        <div class="bg-accent text-white p-2 rounded-full shadow-lg">
+                            <i class="fas fa-home"></i>
+                        </div>
+                    </div>
+                    <div class="absolute top-32 right-20">
+                        <div class="bg-secondary text-white p-2 rounded-full shadow-lg">
+                            <i class="fas fa-hands-helping"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Map Info Cards -->
+                <div class="p-6 border-t border-border">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="flex items-center space-x-3 p-3 bg-muted rounded-lg">
+                            <div class="bg-primary text-white p-2 rounded-full">
+                                <i class="fas fa-utensils"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium">Active Donations</div>
+                                <div class="text-sm text-muted-foreground" data-bind="map.activeDonations">12 locations</div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 p-3 bg-muted rounded-lg">
+                            <div class="bg-accent text-white p-2 rounded-full">
+                                <i class="fas fa-home"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium">Community Fridges</div>
+                                <div class="text-sm text-muted-foreground" data-bind="map.communityFridges">8 locations</div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 p-3 bg-muted rounded-lg">
+                            <div class="bg-secondary text-white p-2 rounded-full">
+                                <i class="fas fa-hands-helping"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium">NGO Centers</div>
+                                <div class="text-sm text-muted-foreground" data-bind="map.ngoCenter">5 locations</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Interactive Map -->
+
+    <!-- @COMPONENT: Gamification Section [leaderboard, badges, achievements] -->
+    <section class="py-16 bg-muted">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-12">Community Impact Leaderboard</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Leaderboard -->
+                <div class="lg:col-span-2">
+                    <div class="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+                        <div class="p-6 border-b border-border">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xl font-semibold">Top Contributors</h3>
+                                <select class="px-3 py-1 border border-input rounded-lg bg-background text-sm">
+                                    <option>This Month</option>
+                                    <option>This Week</option>
+                                    <option>All Time</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6" data-mock="true">
+                            <!-- @MAP: leaderboard.map(user => ( -->
+                            <div class="space-y-4">
+                                <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border-l-4 border-l-yellow-400">
+                                    <div class="badge-gold text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">1</div>
+                                    <div class="flex-grow">
+                                        <div class="font-semibold" data-bind="user.name">Green Valley Restaurant</div>
+                                        <div class="text-sm text-muted-foreground" data-bind="user.type">Food Donor</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-lg" data-bind="user.points">3,247 pts</div>
+                                        <div class="text-sm text-muted-foreground" data-bind="user.donations">52 donations</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border-l-4 border-l-gray-400">
+                                    <div class="badge-silver text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">2</div>
+                                    <div class="flex-grow">
+                                        <div class="font-semibold">Hope Community Center</div>
+                                        <div class="text-sm text-muted-foreground">NGO</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-lg">2,891 pts</div>
+                                        <div class="text-sm text-muted-foreground">38 pickups</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4 p-4 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg border-l-4 border-l-orange-600">
+                                    <div class="badge-bronze text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">3</div>
+                                    <div class="flex-grow">
+                                        <div class="font-semibold">Sarah Johnson</div>
+                                        <div class="text-sm text-muted-foreground">Volunteer</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-lg">2,156 pts</div>
+                                        <div class="text-sm text-muted-foreground">47 pickups</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4 p-4 hover:bg-muted rounded-lg transition-colors">
+                                    <div class="bg-muted text-foreground w-10 h-10 rounded-full flex items-center justify-center font-bold">4</div>
+                                    <div class="flex-grow">
+                                        <div class="font-semibold">Downtown Bistro</div>
+                                        <div class="text-sm text-muted-foreground">Food Donor</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-lg">1,923 pts</div>
+                                        <div class="text-sm text-muted-foreground">31 donations</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4 p-4 hover:bg-muted rounded-lg transition-colors">
+                                    <div class="bg-muted text-foreground w-10 h-10 rounded-full flex items-center justify-center font-bold">5</div>
+                                    <div class="flex-grow">
+                                        <div class="font-semibold">Maria Rodriguez</div>
+                                        <div class="text-sm text-muted-foreground">Volunteer</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-lg">1,745 pts</div>
+                                        <div class="text-sm text-muted-foreground">35 pickups</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Badges & Achievements -->
+                <div class="space-y-6">
+                    <!-- Your Achievements -->
+                    <div class="bg-card rounded-xl shadow-sm border border-border p-6">
+                        <h3 class="text-xl font-semibold mb-4">Your Achievements</h3>
+                        <div class="space-y-4" data-mock="true">
+                            <div class="flex items-center space-x-3">
+                                <div class="bg-gradient-to-r from-primary to-accent p-3 rounded-full">
+                                    <i class="fas fa-star text-white"></i>
+                                </div>
+                                <div>
+                                    <div class="font-medium">First Donation</div>
+                                    <div class="text-sm text-muted-foreground">Posted your first food donation</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3">
+                                <div class="bg-gradient-to-r from-secondary to-primary p-3 rounded-full">
+                                    <i class="fas fa-trophy text-white"></i>
+                                </div>
+                                <div>
+                                    <div class="font-medium">Community Helper</div>
+                                    <div class="text-sm text-muted-foreground">Completed 10 food rescues</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 opacity-50">
+                                <div class="bg-muted p-3 rounded-full">
+                                    <i class="fas fa-crown text-muted-foreground"></i>
+                                </div>
+                                <div>
+                                    <div class="font-medium">Super Contributor</div>
+                                    <div class="text-sm text-muted-foreground">25 donations needed</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Points Breakdown -->
+                    <div class="bg-card rounded-xl shadow-sm border border-border p-6">
+                        <h3 class="text-xl font-semibold mb-4">Points System</h3>
+                        <div class="space-y-3 text-sm" data-mock="true">
+                            <div class="flex justify-between">
+                                <span>Food Donation</span>
+                                <span class="font-medium text-primary">+50 pts</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Food Pickup</span>
+                                <span class="font-medium text-primary">+25 pts</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Community Fridge Fill</span>
+                                <span class="font-medium text-primary">+30 pts</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Referral Bonus</span>
+                                <span class="font-medium text-primary">+100 pts</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Rank -->
+                    <div class="bg-gradient-to-r from-primary to-accent text-white rounded-xl p-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold mb-2" data-bind="user.currentRank">#12</div>
+                            <div class="text-lg mb-1">Your Current Rank</div>
+                            <div class="text-sm opacity-90" data-bind="user.totalPoints">1,250 total points</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Gamification Section -->
+
+    <!-- @COMPONENT: Footer [links, contact, social media] -->
+    <footer class="bg-card border-t border-border py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-utensils text-2xl text-primary"></i>
+                        <span class="text-xl font-bold">PlateShare</span>
+                    </div>
+                    <p class="text-muted-foreground mb-4">
+                        Connecting surplus food with communities in need. Together, we can reduce waste and fight hunger.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">
+                            <i class="fab fa-facebook text-xl"></i>
+                        </a>
+                        <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">
+                            <i class="fab fa-instagram text-xl"></i>
+                        </a>
+                        <a href="#" class="text-muted-foreground hover:text-foreground transition-colors">
+                            <i class="fab fa-linkedin text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">For Donors</h4>
+                    <ul class="space-y-2 text-muted-foreground">
+                        <li><a href="#" class="hover:text-foreground transition-colors">Post Food</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Donation Guidelines</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Restaurant Partners</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Event Coordination</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">For Recipients</h4>
+                    <ul class="space-y-2 text-muted-foreground">
+                        <li><a href="#" class="hover:text-foreground transition-colors">Find Food</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">NGO Registration</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Volunteer Guide</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Community Fridges</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Support</h4>
+                    <ul class="space-y-2 text-muted-foreground">
+                        <li><a href="#" class="hover:text-foreground transition-colors">Help Center</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Safety Guidelines</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Contact Us</a></li>
+                        <li><a href="#" class="hover:text-foreground transition-colors">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-border pt-8 mt-8 text-center text-muted-foreground">
+                <p>&copy; 2024 PlateShare. All rights reserved. Built with ❤️ to reduce food waste.</p>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        // TODO: Implement real-time notifications for food availability
+        // TODO: Integrate with mapping service (Google Maps, Mapbox, etc.)
+        // TODO: Implement form validation and submission handling
+        // TODO: Add search and filter functionality for food listings
+        // TODO: Implement points calculation and badge system
+        // TODO: Add user authentication and session management
+        // TODO: Integrate with backend API for data management
+        
+        (function() {
+            // Mock functionality for demonstration
+            console.log('PlateShare app initialized');
+            
+            // Simple interaction handlers for demo
+            document.addEventListener('click', function(e) {
+                if (e.target.matches('button')) {
+                    e.preventDefault();
+                    console.log('Button clicked:', e.target.textContent);
+                    
+                    // Visual feedback for button clicks
+                    const button = e.target;
+                    const originalText = button.textContent;
+                    button.style.opacity = '0.7';
+                    setTimeout(() => {
+                        button.style.opacity = '1';
+                    }, 150);
+                }
+            });
+            
+            // Mobile menu toggle (placeholder)
+            const mobileMenuButton = document.querySelector('.md\\:hidden button');
+            if (mobileMenuButton) {
+                mobileMenuButton.addEventListener('click', function() {
+                    console.log('Mobile menu toggle clicked');
+                    // TODO: Implement mobile menu functionality
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

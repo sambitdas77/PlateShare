@@ -19,12 +19,14 @@ function Router() {
 
   return (
     <div className="min-h-screen bg-background">
+      <AppHeader />
       <Switch>
         {isLoading || !isAuthenticated ? (
-          <Route path="/" component={Landing} />
+          <>
+            <Route path="/" component={Landing} />
+          </>
         ) : (
           <>
-            <AppHeader />
             <Route path="/" component={Home} />
             <Route path="/donate" component={Donate} />
             <Route path="/find-food" component={FindFood} />

@@ -2,13 +2,16 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { Star, Menu, X, Utensils, LogOut } from "lucide-react";
+import { Star, Menu, X, Utensils, LogOut, LogIn } from "lucide-react";
 import { useState } from "react";
+import AuthModal from "@/components/auth/auth-modal";
 
 export default function AppHeader() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user } = useAuth();
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const { user, logout } = useAuth();
 
   const { data: profile } = useQuery({
     queryKey: ["/api/profile"],
@@ -19,9 +22,15 @@ export default function AppHeader() {
     { href: "/find-food", label: "Find Food" },
     { href: "/map", label: "Map" },
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/auth-test", label: "Auth Test" },
   ];
 
   const isActive = (href: string) => location === href;
+
+  const handleAuthClick = (mode: 'login' | 'register') => {
+    setAuthMode(mode);
+    setIsAuthModalOpen(true);
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -49,23 +58,35 @@ export default function AppHeader() {
         
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center space-x-4">
-          {profile && (
-            <div className="flex items-center space-x-2 bg-muted px-3 py-1 rounded-full">
-              <Star className="text-secondary text-sm fill-current" />
-              <span className="text-sm font-medium" data-testid="text-user-points">
-                {profile.points.toLocaleString()} pts
-              </span>
-            </div>
+          {user ? (
+            <>
+              {profile && (
+                <div className="flex items-center space-x-2 bg-muted px-3 py-1 rounded-full">
+                  <Star className="text-secondary text-sm fill-current" />
+                  <span className="text-sm font-medium" data-testid="text-user-points">
+                    {profile.points.toLocaleString()} pts
+                  </span>
+                </div>
+              )}
+              <Button asChild data-testid="button-profile">
+                <Link href="/profile">Profile</Link>
+              </Button>
+              <Button variant="outline" onClick={logout} data-testid="button-logout">
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => handleAuthClick('login')} data-testid="button-login" className="border-primary text-primary hover:bg-primary hover:text-white">
+                <LogIn className="mr-2 h-4 w-4" />
+                Login
+              </Button>
+              <Button onClick={() => handleAuthClick('register')} data-testid="button-register" className="bg-primary text-white hover:bg-primary/90">
+                Sign Up
+              </Button>
+            </>
           )}
-          <Button asChild data-testid="button-profile">
-            <Link href="/profile">Profile</Link>
-          </Button>
-          <Button asChild variant="outline" data-testid="button-logout">
-            <a href="/api/logout">
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </a>
-          </Button>
         </div>
 
         {/* Mobile Menu Button */}
@@ -96,27 +117,46 @@ export default function AppHeader() {
                 </div>
               </Link>
             ))}
-            {profile && (
-              <div className="flex items-center justify-between px-3 py-2">
-                <span>Points:</span>
-                <div className="flex items-center space-x-2">
-                  <Star className="text-secondary text-sm fill-current" />
-                  <span className="font-medium">{profile.points.toLocaleString()}</span>
-                </div>
-              </div>
+            {user ? (
+              <>
+                {profile && (
+                  <div className="flex items-center justify-between px-3 py-2">
+                    <span>Points:</span>
+                    <div className="flex items-center space-x-2">
+                      <Star className="text-secondary text-sm fill-current" />
+                      <span className="font-medium">{profile.points.toLocaleString()}</span>
+                    </div>
+                  </div>
+                )}
+                <Button asChild className="w-full" onClick={() => setIsMobileMenuOpen(false)}>
+                  <Link href="/profile">Profile</Link>
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => { logout(); setIsMobileMenuOpen(false); }} data-testid="button-mobile-logout">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white" onClick={() => { handleAuthClick('login'); setIsMobileMenuOpen(false); }} data-testid="button-mobile-login">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Login
+                </Button>
+                <Button className="w-full bg-primary text-white hover:bg-primary/90" onClick={() => { handleAuthClick('register'); setIsMobileMenuOpen(false); }} data-testid="button-mobile-register">
+                  Sign Up
+                </Button>
+              </>
             )}
-            <Button asChild className="w-full" onClick={() => setIsMobileMenuOpen(false)}>
-              <Link href="/profile">Profile</Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full" onClick={() => setIsMobileMenuOpen(false)} data-testid="button-mobile-logout">
-              <a href="/api/logout">
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </a>
-            </Button>
           </div>
         </div>
       )}
+
+      {/* Auth Modal */}
+      <AuthModal 
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        defaultMode={authMode}
+      />
     </header>
   );
 }

@@ -15,17 +15,16 @@ export const sessions = pgTable(
 );
 
 // User storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  // Replit Auth fields
+  // Authentication fields
   email: text("email").unique(),
+  password: text("password"),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   // Legacy fields (for migration compatibility)
   username: text("username").unique(),
-  password: text("password"),
   fullName: text("full_name"),
   // App-specific fields
   userType: text("user_type").notNull().default('donor'), // 'donor', 'ngo', 'volunteer'

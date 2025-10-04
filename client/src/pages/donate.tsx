@@ -15,6 +15,7 @@ import { insertFoodPostSchema } from "@shared/schema";
 import { z } from "zod";
 import { Share, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import LocationPicker from "@/components/maps/location-picker";
 
 const donateFormSchema = insertFoodPostSchema.extend({
   availableUntil: z.string().min(1, "Please select an expiry time"),
@@ -25,6 +26,11 @@ type DonateFormData = z.infer<typeof donateFormSchema>;
 export default function Donate() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedLocation, setSelectedLocation] = useState<{
+    address: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
   
   const form = useForm<DonateFormData>({
     resolver: zodResolver(donateFormSchema),
@@ -44,6 +50,9 @@ export default function Donate() {
       return await apiRequest("POST", "/api/food-posts", {
         ...data,
         availableUntil: new Date(data.availableUntil).toISOString(),
+        latitude: selectedLocation?.lat.toString() || '',
+        longitude: selectedLocation?.lng.toString() || '',
+        pickupAddress: selectedLocation?.address || data.pickupAddress,
       });
     },
     onSuccess: () => {
@@ -186,44 +195,36 @@ export default function Donate() {
                   )}
                 />
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="pickupAddress"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pickup Address</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="123 Main St, City, State" 
-                            {...field}
-                            data-testid="input-address"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="availableUntil"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Available Until</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="datetime-local" 
-                            min={getMinDateTime()}
-                            {...field}
-                            data-testid="input-expiry"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                {/* Location Picker */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Pickup Location</h3>
+                  <LocationPicker
+                    onLocationSelect={(location) => {
+                      setSelectedLocation(location);
+                      form.setValue("pickupAddress", location.address);
+                    }}
+                    initialLocation={selectedLocation}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="availableUntil"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Available Until</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="datetime-local" 
+                          min={getMinDateTime()}
+                          {...field}
+                          data-testid="input-expiry"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 
                 <FormField
                   control={form.control}

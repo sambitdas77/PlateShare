@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FoodCard from "@/components/food-card";
+import ProfileEdit from "@/components/profile/profile-edit";
 import { 
   ArrowLeft, User, Star, Trophy, Calendar, 
-  MapPin, Phone, Mail, Plus, Clock, CheckCircle 
+  MapPin, Phone, Mail, Plus, Clock, CheckCircle, Edit3
 } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Profile() {
+  const [isEditing, setIsEditing] = useState(false);
+
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["/api/profile"],
   });
@@ -96,15 +100,33 @@ export default function Profile() {
               Back to Home
             </Link>
           </Button>
-          <h1 className="text-3xl font-bold mb-2">Your Profile</h1>
-          <p className="text-muted-foreground">
-            Track your impact, manage your donations, and see your community contributions.
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold mb-2">Your Profile</h1>
+              <p className="text-muted-foreground">
+                Track your impact, manage your donations, and see your community contributions.
+              </p>
+            </div>
+            <Button
+              onClick={() => setIsEditing(true)}
+              variant="outline"
+              className="border-primary text-primary hover:bg-primary hover:text-white"
+            >
+              <Edit3 className="mr-2 h-4 w-4" />
+              Edit Profile
+            </Button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2">
+        {isEditing ? (
+          <ProfileEdit
+            onCancel={() => setIsEditing(false)}
+            onSuccess={() => setIsEditing(false)}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Main Content */}
+            <div className="lg:col-span-2">
             <Tabs defaultValue="overview" className="space-y-6">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
@@ -417,6 +439,7 @@ export default function Profile() {
             </Card>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

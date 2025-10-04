@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, MapPin, Home, HandHeart, Map as MapIcon } from "lucide-react";
+import { ArrowLeft, MapPin, Home, HandHeart } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import GoogleMaps from "@/components/maps/google-maps";
 
 export default function Map() {
   const [selectedFilter, setSelectedFilter] = useState("all");
@@ -16,6 +17,18 @@ export default function Map() {
   const activeDonations = foodPosts?.length || 0;
   const communityFridges = 8; // Mock data - would come from API
   const ngoCenter = 5; // Mock data - would come from API
+
+  // Convert food posts to map markers
+  const mapMarkers = foodPosts?.map(post => ({
+    id: post.id,
+    position: {
+      lat: parseFloat(post.latitude || '40.7128'),
+      lng: parseFloat(post.longitude || '-74.0060')
+    },
+    title: post.title,
+    description: `${post.quantity} servings - ${post.foodType}`,
+    icon: '🍽️'
+  })) || [];
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -54,36 +67,14 @@ export default function Map() {
             </div>
           </div>
           
-          {/* Mock Map Interface */}
-          <div className="relative h-96 bg-muted flex items-center justify-center rounded-t-lg">
-            <div className="text-center">
-              <MapIcon className="h-16 w-16 text-muted-foreground mb-4 mx-auto" />
-              <p className="text-lg text-muted-foreground font-medium">Interactive Map View</p>
-              <p className="text-sm text-muted-foreground">
-                Showing pickup locations and community fridges
-              </p>
-              <p className="text-xs text-muted-foreground mt-2">
-                Map integration with Google Maps or Mapbox would be implemented here
-              </p>
-            </div>
-            
-            {/* Mock Location Pins */}
-            <div className="absolute top-20 left-20">
-              <div className="bg-primary text-white p-2 rounded-full shadow-lg animate-bounce">
-                <MapPin className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="absolute bottom-20 right-32">
-              <div className="bg-accent text-white p-2 rounded-full shadow-lg">
-                <Home className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="absolute top-32 right-20">
-              <div className="bg-secondary text-white p-2 rounded-full shadow-lg">
-                <HandHeart className="h-4 w-4" />
-              </div>
-            </div>
-          </div>
+          {/* Interactive Google Maps */}
+          <GoogleMaps
+            center={{ lat: 40.7128, lng: -74.0060 }}
+            zoom={12}
+            markers={mapMarkers}
+            height="400px"
+            className="rounded-t-lg"
+          />
           
           {/* Map Info Cards */}
           <div className="p-6 border-t border-border">
